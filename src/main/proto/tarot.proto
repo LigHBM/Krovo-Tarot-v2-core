@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package tarot;
+
+option java_multiple_files = true;
+option java_package = "com.tarot.core.grpc";
+
+service TarotService {
+  rpc RequestSpread (SpreadRequest) returns (SpreadResponse);
+}
+
+message SpreadRequest {
+  string spread_type = 1;
+  string question = 2;
+  string telegram_id = 3;   // идентификатор пользователя в Telegram (может быть пустым)
+}
+
+message SpreadResponse {
+  string uuid = 1;
+  string status = 2;        // "PENDING" или "ERROR"
+  string error_message = 3; // если status = "ERROR"
+}

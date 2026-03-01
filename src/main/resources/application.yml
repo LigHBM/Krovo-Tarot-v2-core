@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: krovo-tarot-core
+
+  # MongoDB
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/tarot}
+      database: tarot
+
+  # PostgreSQL (JPA)
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/tarot}
+    username: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        show_sql: true
+        format_sql: true
+
+  # Redis
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    timeout: 2000ms
+
+  # RabbitMQ
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 5000ms
+
+  # WebSocket
+  websocket:
+    endpoint: /ws
+
+# Настройки MinIO
+minio:
+  url: ${MINIO_URL:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:minioadmin}
+  bucket: ${MINIO_BUCKET:tarot-images}
+
+# Random.org
+random:
+  org:
+    api-key: ${RANDOM_ORG_API_KEY:}
+    url: https://api.random.org/json-rpc/4/invoke
+  fallback: secure-random
+
+# Очереди RabbitMQ (настраиваются в коде, но можно вынести сюда)
+rabbitmq:
+  queues:
+    input: ai.input
+    output: ai.output
+    error: ai.error
+
+# gRPC порт (если используется)
+grpc:
+  server:
+    port: ${GRPC_PORT:9090}
+
+# Логирование
+logging:
+  level:
+    com.tarot.core: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+

@@ -1,0 +1,131 @@
+version: '3.8'
+
+services:
+  # MongoDB (справочник карт)
+  mongodb:
+    image: mongo:7
+    container_name: tarot-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: tarot
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - tarot-network
+
+  # PostgreSQL (учетка и история)
+  postgres:
+    image: postgres:15
+    container_name: tarot-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: tarot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - tarot-network
+
+  # Redis (состояния сессий)
+  redis:
+    image: redis:7-alpine
+    container_name: tarot-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - tarot-network
+
+  # RabbitMQ (очереди)
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: tarot-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - tarot-network
+
+  # MinIO (изображения карт)
+  minio:
+    image: minio/minio:latest
+    container_name: tarot-minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"   # API
+      - "9001:9001"   # Console UI
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - tarot-network
+
+  # Core-сервис (будет собран локально)
+  core-service:
+    build: .
+    container_name: tarot-core
+    restart: unless-stopped
+    ports:
+      - "8080:8080"   # REST/WebSocket
+      - "9090:9090"   # gRPC
+    depends_on:
+      - mongodb
+      - postgres
+      - redis
+      - rabbitmq
+      - minio
+    environment:
+      # MongoDB
+      MONGODB_URI: mongodb://mongodb:27017/tarot
+      # PostgreSQL
+      POSTGRES_URL: jdbc:postgresql://postgres:5432/tarot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      # RabbitMQ
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASSWORD: guest
+      # MinIO
+      MINIO_URL: http://minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: tarot-images
+      MINIO_PUBLIC_URL: http://localhost:9000  # для локального доступа через прокси
+      # Random.org (опционально)
+      RANDOM_ORG_API_KEY: ""
+      # Логирование
+      LOGGING_LEVEL_COM_TAROT_CORE: DEBUG
+    networks:
+      - tarot-network
+
+volumes:
+  mongodb_data:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  minio_data:
+
+networks:
+  tarot-network:
+    driver: bridge
